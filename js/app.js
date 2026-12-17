@@ -57,6 +57,7 @@ const filterPanel = document.getElementById("filter-panel");
 const filterBadge = document.getElementById("filter-badge");
 const filterResult = document.getElementById("filter-result");
 const FL = {
+  nr: document.getElementById("fl-nr"),
   kategorie: document.getElementById("fl-kategorie"),
   bewertung: document.getElementById("fl-bewertung"),
   portMin: document.getElementById("fl-port-min"), portMax: document.getElementById("fl-port-max"),
@@ -312,10 +313,16 @@ function formatDateCH(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
   return m ? `${m[3]}.${m[2]}.${m[1]}` : "";
 }
+// Rezeptnummern: mehrere mit Komma, Semikolon oder Leerzeichen getrennt, z. B. "29, 37, 475"
+function parseNrFilter() {
+  return FL.nr.value.split(/[,;\s]+/).map((t) => parseInt(t, 10)).filter((n) => Number.isFinite(n));
+}
+function nrFilterActive() { return parseNrFilter().length > 0; }
 function erfasstFilterActive() { return !!FL.erfasstMode.value && !!FL.erfasstDate.value; }
 
 function activeFilterCount() {
   let n = 0;
+  if (nrFilterActive()) n++;
   if (FL.kategorie.value) n++;
   if (Number(FL.bewertung.value) > 0) n++;
   if (FL.portMin.value !== "" || FL.portMax.value !== "") n++;
@@ -327,6 +334,8 @@ function activeFilterCount() {
 }
 function filtersActive() { return activeFilterCount() > 0; }
 function matchesFilters(r) {
+  const nrs = parseNrFilter();
+  if (nrs.length && !nrs.includes(Number(r.id))) return false;
   if (FL.kategorie.value && r.kategorie !== FL.kategorie.value) return false;
   const minStars = Number(FL.bewertung.value);
   if (minStars > 0 && (r.bewertung || 0) < minStars) return false;
@@ -354,11 +363,11 @@ function updateFilterUi(shown) {
   filterBadge.textContent = n;
   filterToggle.classList.toggle("active", n > 0 || !filterPanel.hidden);
   filterReset.hidden = !(n > 0 || search.value.trim());
-  const scopeN = (currentCategory && !FL.kategorie.value) ? RECIPES.filter((r) => r.kategorie === currentCategory).length : RECIPES.length;
+  const scopeN = (currentCategory && !FL.kategorie.value && !nrFilterActive()) ? RECIPES.filter((r) => r.kategorie === currentCategory).length : RECIPES.length;
   filterResult.textContent = `${shown} von ${scopeN} Rezepten`;
 }
 function resetFilters() {
-  FL.kategorie.value = ""; FL.bewertung.value = "0"; FL.wein.value = ""; FL.weinText.value = "";
+  FL.nr.value = ""; FL.kategorie.value = ""; FL.bewertung.value = "0"; FL.wein.value = ""; FL.weinText.value = "";
   FL.erfasstMode.value = ""; FL.erfasstDate.value = "";
   [FL.portMin, FL.portMax, FL.zeitMin, FL.zeitMax, FL.waitMin, FL.waitMax].forEach((el) => { el.value = ""; });
 }
@@ -380,7 +389,8 @@ async function showResults(q) {
   // Wurde zuvor eine Kategorie gewählt (currentCategory), bleibt die Suche auf diese Kategorie beschränkt.
   // Der Kategorie-Pulldown im Filter hat Vorrang (siehe matchesFilters).
   currentSearchTerm = q || "";
-  const scopeCat = FL.kategorie.value ? null : currentCategory;
+  // Bei Suche nach Rezeptnummer gilt die zuvor gewählte Kategorie-Kachel nicht (Nummern sind eindeutig)
+  const scopeCat = (FL.kategorie.value || nrFilterActive()) ? null : currentCategory;
   if (FL.wein.value === "with" || FL.weinText.value.trim()) await ensureWinesLoaded();
   // Mehrere Suchbegriffe mit Komma (oder Semikolon) trennen: ein Rezept muss ALLE Begriffe enthalten
   // (in Titel, Zutaten oder Zubereitung, auch verteilt auf verschiedene Felder).
