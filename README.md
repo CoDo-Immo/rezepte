@@ -9,7 +9,7 @@ also direkt über GitHub Pages oder jeden anderen statischen Hoster ausliefern.
 
 - Startseite mit Kategorie-Kacheln (Anzahl Rezepte pro Kategorie)
 - Geschmacksrichtungen (ab 3.2): neun Richtungen wie in der Weinkeller-App (ab v5.1).
-  Kachelgruppe «Nach Geschmack» auf der Startseite (Haupt- vor Nebenrichtung), Filter mit
+  Kachelgruppe «Nach Geschmack» auf der Startseite → Kategorie-Kacheln → Rezepte, ab 3.3 (Haupt- vor Nebenrichtung), Filter mit
   Mehrfachauswahl, Rad in der Detailansicht, Auswahl in Reihenfolge im Formular.
   Definition in `js/geschmack.js`
 - Volltextsuche über Titel, Zutaten und Zubereitung

@@ -23,7 +23,8 @@ let WINES_BY_ID = {};
 let ALL_WINES = null;
 let WINE_GROUPS = null; // Weine ohne Jahrgang (Name + Weingut) -> { name, weingut, typ, vintages }
 let currentCategory = null;
-let currentGeschmack = null; // gewählte Geschmacks-Kachel (schliesst currentCategory aus)
+let currentGeschmack = null; // gewählte Geschmacks-Kachel, darin optional currentCategory
+let listScroll = 0; // Scrollposition der Liste, für die Rückkehr aus einem Rezept
 const filterGeschmack = new Set(); // Geschmacks-Auswahl im Filter
 let currentSearchTerm = "";
 let REBSORTEN = null;
@@ -43,6 +44,7 @@ const viewList = document.getElementById("view-list");
 const viewDetail = document.getElementById("view-detail");
 const catGrid = document.getElementById("cat-grid");
 const gmGrid = document.getElementById("gm-grid");
+const gmCatGrid = document.getElementById("gm-cat-grid");
 const flGeschmack = document.getElementById("fl-geschmack");
 const listTitle = document.getElementById("list-title");
 const listCount = document.getElementById("list-count");
@@ -250,7 +252,7 @@ function renderGeschmackGrid() {
     btn.className = "cat-tile";
     btn.innerHTML = `${svg(GESCHMACK[k].icon)}<span class="name">${esc(GESCHMACK[k].label)}</span><span class="count">${main} Haupt<br>+ ${total - main} Neben</span>`;
     btn.querySelector("svg").style.color = GESCHMACK[k].color;
-    btn.addEventListener("click", () => { showGeschmackList(k); window.scrollTo(0, 0); });
+    btn.addEventListener("click", () => { showGeschmackCategories(k); window.scrollTo(0, 0); });
     gmGrid.appendChild(btn);
   });
 }
@@ -330,6 +332,7 @@ function renderRecipeCards(list, container, geschmackKey = null) {
 }
 
 function appendRecipeCards(list, container) {
+  const hideCat = currentGeschmack && currentCategory; // Kategorie steht schon im Titel
   list.forEach((r) => {
     const card = document.createElement("button");
     card.className = "recipe-card";
@@ -345,36 +348,64 @@ function appendRecipeCards(list, container) {
         <div class="rc-title">${esc(r.titel)}</div>
         <div class="rc-meta">${metaBits.join(" · ") || "<span>Details in Kürze</span>"}</div>
       </div>
-      <span class="rc-cat">${esc(r.kategorie)}</span>
+      ${hideCat ? "" : `<span class="rc-cat">${esc(r.kategorie)}</span>`}
       ${starRowHtml(r.bewertung)}
     `;
-    card.addEventListener("click", () => showDetail(r));
+    card.addEventListener("click", () => {
+      listScroll = window.scrollY;
+      showDetail(r).then(() => window.scrollTo(0, 0));
+    });
     container.appendChild(card);
   });
 }
 
-function showList(cat) {
+// Rezepte einer Kategorie; mit gm nur jene mit dieser Geschmacksrichtung
+function showList(cat, gm = null) {
   resetDetailHistory();
   currentCategory = cat;
-  currentGeschmack = null;
+  currentGeschmack = gm;
   currentSearchTerm = "";
-  listTitle.textContent = cat;
-  const list = RECIPES.filter((r) => r.kategorie === cat);
-  listCount.textContent = `${list.length} Rezept${list.length === 1 ? "" : "e"}`;
-  renderRecipeCards(list, recipeList);
-  setView("list");
+  listTitle.textContent = gm ? `${GESCHMACK[gm].label} · ${cat}` : cat;
+  const list = RECIPES.filter((r) => r.kategorie === cat && (!gm || geschmackOf(r).includes(gm)));
+  setListCount(list.length);
+  renderRecipeCards(list, recipeList, gm);
+  showListBody("recipes");
 }
 
-function showGeschmackList(k) {
+// Nach Wahl einer Geschmacksrichtung: Kategorie-Kacheln wie auf der Startseite (nur Kategorien mit Treffern)
+function showGeschmackCategories(k) {
   resetDetailHistory();
   currentCategory = null;
   currentGeschmack = k;
   currentSearchTerm = "";
-  listTitle.textContent = GESCHMACK[k].label;
+  listTitle.innerHTML = `${geschmackDot(k)} ${esc(GESCHMACK[k].label)}`;
   const list = RECIPES.filter((r) => geschmackOf(r).includes(k));
-  listCount.textContent = `${list.length} Rezept${list.length === 1 ? "" : "e"}`;
-  renderRecipeCards(list, recipeList, k);
+  setListCount(list.length);
+  gmCatGrid.innerHTML = "";
+  CATEGORIES.forEach(({ name: cat, icon }) => {
+    const part = list.filter((r) => r.kategorie === cat);
+    if (!part.length) return;
+    const main = part.filter((r) => geschmackOf(r)[0] === k).length;
+    const btn = document.createElement("button");
+    btn.className = "cat-tile";
+    btn.innerHTML = `${svg(icon || DEFAULT_ICON)}<span class="name">${esc(cat)}</span><span class="count">${main} Haupt<br>+ ${part.length - main} Neben</span>`;
+    btn.addEventListener("click", () => { showList(cat, k); updateFilterUi(part.length); window.scrollTo(0, 0); });
+    gmCatGrid.appendChild(btn);
+  });
+  showListBody("tiles");
+}
+
+function setListCount(n) { listCount.textContent = `${n} Rezept${n === 1 ? "" : "e"}`; }
+function showListBody(which) {
+  gmCatGrid.hidden = which !== "tiles";
+  recipeList.hidden = which !== "recipes";
   setView("list");
+}
+// Liste, Kacheln oder Startseite – je nach gewählter Kachel, ohne Suche und Filter
+function showCurrentTile() {
+  if (currentCategory) showList(currentCategory, currentGeschmack);
+  else if (currentGeschmack) showGeschmackCategories(currentGeschmack);
+  else setView("home");
 }
 
 // ---------- Filter ----------
@@ -450,9 +481,9 @@ function updateFilterUi(shown) {
   filterBadge.textContent = n;
   filterToggle.classList.toggle("active", n > 0 || !filterPanel.hidden);
   filterReset.hidden = !(n > 0 || search.value.trim());
-  let scopeN = RECIPES.length;
-  if (currentCategory && !FL.kategorie.value && !nrFilterActive()) scopeN = RECIPES.filter((r) => r.kategorie === currentCategory).length;
-  else if (currentGeschmack && !nrFilterActive()) scopeN = RECIPES.filter((r) => geschmackOf(r).includes(currentGeschmack)).length;
+  const cat = (FL.kategorie.value || nrFilterActive()) ? null : currentCategory;
+  const gm = nrFilterActive() ? null : currentGeschmack;
+  const scopeN = RECIPES.filter((r) => (!cat || r.kategorie === cat) && (!gm || geschmackOf(r).includes(gm))).length;
   filterResult.textContent = `${shown} von ${scopeN} Rezepten`;
 }
 function resetFilters() {
@@ -467,9 +498,7 @@ async function applyHomeState() {
     currentSearchTerm = "";
     updateFilterUi(RECIPES.length);
     // In einer Kategorie bleiben (Suche geleert), sonst zur Startseite
-    if (currentCategory) showList(currentCategory);
-    else if (currentGeschmack) showGeschmackList(currentGeschmack);
-    else setView("home");
+    showCurrentTile();
     return;
   }
   await showResults(q);
@@ -497,12 +526,12 @@ async function showResults(q) {
     if (scopeGm && !geschmackOf(r).includes(scopeGm)) return false;
     return matchesFilters(r);
   });
-  const catPrefix = scopeCat ? `${scopeCat} · ` : scopeGm ? `${GESCHMACK[scopeGm].label} · ` : "";
+  const catPrefix = [scopeGm && GESCHMACK[scopeGm].label, scopeCat].filter(Boolean).map((t) => `${t} · `).join("");
   listTitle.textContent = terms.length ? `${catPrefix}Suche: „${terms.join(", ")}“` : `${catPrefix}Gefilterte Rezepte`;
   listCount.textContent = `${list.length} Treffer`;
   updateFilterUi(list.length);
   renderRecipeCards(list, recipeList, scopeGm);
-  setView("list");
+  showListBody("recipes");
 }
 
 // ---------- detail view ----------
@@ -1058,10 +1087,9 @@ function goBack() {
 }
 
 function leaveDetail() {
-  if (currentSearchTerm || filtersActive()) showResults(currentSearchTerm);
-  else if (currentCategory) showList(currentCategory);
-  else if (currentGeschmack) showGeschmackList(currentGeschmack);
-  else setView("home");
+  const y = listScroll;
+  if (currentSearchTerm || filtersActive()) showResults(currentSearchTerm).then(() => window.scrollTo(0, y));
+  else { showCurrentTile(); window.scrollTo(0, y); }
 }
 
 // ---------- Wein-Popup (Details aus dem Weinkeller) ----------
@@ -1202,7 +1230,15 @@ function goHome() {
 }
 document.getElementById("home-btn").addEventListener("click", goHome);
 document.getElementById("home-btn").addEventListener("keypress", (e) => { if (e.key === "Enter") goHome(); });
-document.getElementById("list-back").addEventListener("click", goHome);
+// Zurück: von «Geschmack · Kategorie» zu den Kategorie-Kacheln, sonst zur Startseite
+document.getElementById("list-back").addEventListener("click", () => {
+  if (!(currentGeschmack && currentCategory)) { goHome(); return; }
+  resetFilters();
+  search.value = "";
+  showGeschmackCategories(currentGeschmack);
+  updateFilterUi(RECIPES.length);
+  window.scrollTo(0, 0);
+});
 document.getElementById("list-home").addEventListener("click", goHome);
 // Zurück: über die Browser-History, damit App-Button und Browser-/Handy-Zurück gleich funktionieren
 document.getElementById("detail-back").addEventListener("click", goBack);
@@ -1215,7 +1251,7 @@ window.addEventListener("popstate", (e) => {
   if (!viewDetail.hidden) leaveDetail();
 });
 document.getElementById("detail-home").addEventListener("click", goHome);
-document.getElementById("add-btn").addEventListener("click", () => requireEdit(() => showForm(null)));
+document.getElementById("add-btn").addEventListener("click", () => requireEdit(() => { listScroll = window.scrollY; showForm(null); }));
 modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeModal(); });
 
 let searchTimer;
