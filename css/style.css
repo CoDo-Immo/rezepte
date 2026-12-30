@@ -345,3 +345,30 @@ body:not(.can-edit) #detail-actions{
 .app-footer .footer-hint{ margin-top:4px; opacity:.8; }
 .app-footer .footer-hint a{ color:inherit; text-decoration:underline; }
 .app-footer{ margin-top:40px; padding-top:14px; border-top:1px solid var(--line); text-align:center; font-size:.75rem; color:var(--muted); }
+
+
+/* Geschmacksrichtungen (ab 3.2) */
+.tile-group{ font-size:.95rem; margin:26px 2px 10px; }
+.tile-group:first-child{ margin-top:4px; }
+.gm-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+@media(max-width:480px){ .gm-grid{ gap:8px; } .gm-grid .cat-tile{ padding:12px 9px; } .gm-grid .cat-tile .name{ font-size:.88rem; } }
+.gm-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; flex:none; }
+.gm-tag{ display:inline-flex; align-items:center; gap:5px; }
+.gm-full{ grid-column:1 / -1; }
+.gm-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+.gm-chip{
+  font:inherit; font-size:.86rem; display:inline-flex; align-items:center; gap:7px; min-height:38px; padding:6px 13px;
+  border-radius:99px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer;
+}
+.gm-chip.on{ border-color:var(--accent-2); background:var(--accent-2-tint); color:var(--accent-2); font-weight:600; }
+.gm-chip b{
+  display:inline-flex; align-items:center; justify-content:center; width:19px; height:19px; border-radius:50%;
+  background:var(--accent-2); color:var(--surface); font-size:.72rem;
+}
+.gm-chip:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+.gm-box{ display:flex; align-items:center; gap:16px; margin:0 0 22px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; }
+.gm-box svg{ width:72px; height:72px; flex:none; }
+.gm-main{ font-weight:600; font-size:1rem; }
+.gm-sub{ color:var(--muted); font-size:.84rem; margin-top:2px; line-height:1.45; }
+.gm-split{ font-size:.86rem; font-weight:600; color:var(--muted); margin:14px 2px 2px; }
+@media(max-width:520px){ .recipe-card{ flex-wrap:wrap; gap:8px 12px; } .recipe-card .rc-main{ flex:1 1 100%; } .recipe-card .rc-thumb + .rc-main{ flex:1 1 calc(100% - 60px); } }
