@@ -84,6 +84,17 @@
           <option value="">Alle</option>
         </select>
       </div>
+      <div class="field gm-full">
+        <label id="fl-gm-label">Geschmack (mehrere wählbar)</label>
+        <div class="gm-chips" id="fl-geschmack" role="group" aria-labelledby="fl-gm-label"></div>
+      </div>
+      <div class="field">
+        <label for="fl-gm-haupt">Geschmack: Treffer bei</label>
+        <select id="fl-gm-haupt">
+          <option value="">Haupt- und Nebenrichtung</option>
+          <option value="1">nur Hauptrichtung</option>
+        </select>
+      </div>
       <div class="field">
         <label for="fl-bewertung">Bewertung</label>
         <select id="fl-bewertung">
@@ -133,7 +144,10 @@
   </div>
 
   <div id="view-home">
+    <h3 class="tile-group">Nach Kategorie</h3>
     <div class="cat-grid" id="cat-grid"></div>
+    <h3 class="tile-group">Nach Geschmack</h3>
+    <div class="gm-grid" id="gm-grid"></div>
   </div>
 
   <div id="view-list" hidden>

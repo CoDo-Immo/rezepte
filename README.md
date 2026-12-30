@@ -8,6 +8,10 @@ also direkt über GitHub Pages oder jeden anderen statischen Hoster ausliefern.
 ## Funktionen
 
 - Startseite mit Kategorie-Kacheln (Anzahl Rezepte pro Kategorie)
+- Geschmacksrichtungen (ab 3.2): neun Richtungen wie in der Weinkeller-App (ab v5.1).
+  Kachelgruppe «Nach Geschmack» auf der Startseite (Haupt- vor Nebenrichtung), Filter mit
+  Mehrfachauswahl, Rad in der Detailansicht, Auswahl in Reihenfolge im Formular.
+  Definition in `js/geschmack.js`
 - Volltextsuche über Titel, Zutaten und Zubereitung
 - Detailansicht mit Zutaten, Zubereitung, Notizen, Quelle
 - Weinempfehlung (ab 3.0): Tabelle `rezept_weine`, eine Zeile pro Rezept und
@@ -107,6 +111,7 @@ Tabelle `rezepte` (Auszug):
 | `portionen`, `zubereitungszeit_min`, `wartezeit_min` | integer | optional |
 | `schwierigkeit` | text | `einfach` / `mittel` / `anspruchsvoll` |
 | `bewertung` | integer | 1–4 Sterne |
+| `geschmack` | text[] | 1. Eintrag = Hauptrichtung, max. 2 Nebenrichtungen; leer = nicht zuordenbar |
 | `zutaten` | text | freier Text, eine Zutat pro Zeile |
 | `zubereitung` | text | freier Text, ein Absatz/Schritt pro Zeile |
 | `notizen`, `quelle` | text | optional |

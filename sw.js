@@ -2,7 +2,7 @@
 // (Chrome/Android verlangt einen registrierten Service Worker) und
 // eine kleine App-Shell-Cache benötigt. Rezeptdaten kommen immer live
 // von Supabase, werden hier nicht zwischengespeichert.
-const CACHE_NAME = "rezepte-shell-v18";
+const CACHE_NAME = "rezepte-shell-v19";
 const SHELL_FILES = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const SHELL_FILES = [
   "./js/app.js",
   "./js/auth.js",
   "./js/config.js",
+  "./js/geschmack.js",
   "./js/pdf.js",
   "./js/supabaseClient.js",
   "./manifest.json",
