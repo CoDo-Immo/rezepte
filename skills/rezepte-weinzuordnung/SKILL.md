@@ -45,7 +45,7 @@ Sprache: Deutsch. Direkt und sachlich, keine Schmeicheleien.
    - Umfang des Laufs = Auftrag von Gian plus Delta a–h. Das Delta im Bericht separat ausweisen.
    - Zeilen in `rezept_weine`, die nach dem Stichtag ohne SESSION_LOG-Eintrag entstanden sind, melden (Hinweis auf parallele Chats) und vor dem Schreiben kurz bei Gian nachfragen.
 1. Ist-Stand: Rezepte der Kategorien listen und je Rezept die bestehenden Weine aus `rezept_weine` nach typ gruppieren (Join über `wines` auf name + weingut). Volltext (zutaten, zubereitung, notizen) der Kandidaten lesen. Notizen können einen Wein-Tipp enthalten.
-2. Weinkeller laden: alle Weine mit status Aktiv/Bestellt, anzahl > 0, mit Körper, Säure, Tannin, Eignung, Ausbau, Trinkreife.
+2. Weinkeller laden: alle Weine mit status Aktiv/Bestellt, anzahl > 0, mit Körper, Säure, Tannin, Eignung, Geschmack, Ausbau, Trinkreife.
 3. Geschwister als Referenz: Ähnliche Rezepte (z. B. andere Hummus, Quiches, Ravioli) und deren Zuordnung ansehen, damit die Logik konsistent bleibt.
 4. Recherche (Suchaufträge, parallel mit WebSearch standard, dann WebFetch auf die besten Treffer):
    - "<Gericht/Hauptzutat> Weinempfehlung Rotwein" und "<dish> wine pairing red wine low tannin"
@@ -62,8 +62,10 @@ Sprache: Deutsch. Direkt und sachlich, keine Schmeicheleien.
    - Süsse, cremige, mehlige Gerichte: weiche Weine (Merlot-Cuvées, niedrig–mittel Tannin).
    - Säure/Fett (Sauerkraut, Sahne, Tomate): säurebetont, tanninarm (z. B. Barbera, Sangiovese, Grenache-Cuvées).
    - Chili, Bitterstoffe (Rucola, Chicorée), Zitrus: nur tanninarm, fruchtig.
-   - Raucharomen/Umami (Miso, geräucherter Tofu): Syrah/Grenache.
-   - Kräftige Schmorgerichte, Pilze, Auberginen, Linsen: kräftige, tanninreichere Weine (koerper und tannin hoch).
+   - Umami mit wenig Fett (Pilze, Linsen, Sojasauce, Miso, Bouillon): Tannin niedrig bis mittel, fruchtig oder gereift, ohne dominantes neues Holz. Umami lässt Tannin härter und bitterer wirken. Ein voller Körper ist kein Ausschluss, solange das Tannin weich ist.
+   - Umami mit viel Salz und Fett (Hartkäse, Fondue, Raclette): Tannin bis mittel–hoch möglich, weil Salz und Fett es mildern. Pilze oder Linsen in Rahm mit einem Wein mit Tannin mittel–hoch sind ein Grenzfall: in der Begründung offen nennen.
+   - Raucharomen (geräucherter Tofu): Syrah/Grenache, ebenfalls mit Tannin niedrig bis mittel.
+   - Kräftige Schmorgerichte und geröstete Auberginen: kräftige, tanninreichere Weine (koerper und tannin hoch). Prägen Pilze, Linsen oder Sojasauce das Gericht, gilt die Umami-Regel.
    - Rebsorten in Klammern sind nur Beispiele. Welche Weine konkret passen, wird bei jedem Lauf aus dem aktuellen Bestand (Schritt 2) über koerper, saeure, tannin, eignung und ausbau bestimmt, nie aus einer festen Namensliste.
    - Pro Rezept i. d. R. 2–3 Weine pro Typ, keine feste Obergrenze.
 6. Prüfen bestehender Zuordnungen mit denselben Kriterien (Regel 2) und Liste "Entfernung empfohlen" anlegen. Auch hier recherchieren, bevor die Liste an Gian geht (Vorgabe Gian 31.12.2026): die Gründe zu Gruppen bündeln (z. B. Tannin zu Chili, neues Holz zu Tomate) und pro Gruppe mindestens zwei Quellen suchen, dazu bei den am stärksten betroffenen Weinen die Angaben des Weinguts. Widersprechen die Quellen der Empfehlung, diese ändern oder als «uneinig» kennzeichnen. Ohne Quelle offen als Einschätzung aus den Weindaten ausweisen. Auch Weine, deren Trinkreife deutlich überschritten ist, markieren. Zuordnungen aus Delta d (Wein nicht mehr im Bestand) immer mit Grund "nicht mehr im Keller" aufführen; ist ein Nachkauf absehbar (Gian fragen), vermerken.
@@ -73,7 +75,7 @@ Sprache: Deutsch. Direkt und sachlich, keine Schmeicheleien.
    - Mit `returning` kontrollieren, dass alle Zeilen geschrieben wurden.
    - Nie die ganze Tabelle neu aufbauen (kein truncate, kein delete ohne rezept_id/wein_name), sonst gehen Zuordnungen anderer Läufe verloren.
 8. Kontrolle: Rezepte ohne gewünschten Weintyp neu zählen, Kennzahlen aus Schritt 0 vorher/nachher gegenüberstellen, Stichproben auf Reihenfolge und Konsistenz.
-9. Dokumentation: SESSION_LOG.md im Projektordner ergänzen (Datum, Stichtag dieses Laufs für den nächsten Delta-Abgleich, Umfang, Delta a–d, ausgelassene Rezepte, Entfernungs- und Austauschempfehlungen, Quellen), bei neuen Regeln ENTSCHEIDE.md.
+9. Dokumentation: SESSION_LOG.md im Projektordner ergänzen (Datum, Stichtag dieses Laufs für den nächsten Delta-Abgleich, Umfang, Delta a–h, ausgelassene Rezepte, Entfernungs- und Austauschempfehlungen, Quellen), bei neuen Regeln ENTSCHEIDE.md.
 
 ## Bericht an Gian
 - Tabelle: Rezept | Wein (Sortierung Farbe, Name) | Begründung pro Wein (so wie sie geschrieben wird).
