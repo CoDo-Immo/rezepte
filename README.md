@@ -7,9 +7,13 @@ also direkt über GitHub Pages oder jeden anderen statischen Hoster ausliefern.
 
 ## Funktionen
 
-- Startseite mit Kategorie-Kacheln (Anzahl Rezepte pro Kategorie)
+- Startseite mit Kategorie-Kacheln (Anzahl Rezepte pro Kategorie). Ab 3.5 farbige Icons und auf dem
+  Smartphone (bis 560 px Breite) kompakte Kacheln in zwei Spalten, damit alle Kategorien ohne Scrollen
+  sichtbar sind
 - Geschmacksrichtungen (ab 3.2): neun Richtungen wie in der Weinkeller-App (ab v5.1).
-  Kachelgruppe «Nach Geschmack» auf der Startseite → Kategorie-Kacheln → Rezepte, ab 3.3 (Haupt- vor Nebenrichtung), Filter mit
+  Ab 3.4 (wie Weinkeller-App v5.2): Rosette «Nach Geschmack» auf der Startseite → «Alle» und
+  Kategorie-Kacheln (bei nur einer Kategorie direkt die Rezepte) → Rezepte, Haupt- vor
+  Nebenrichtung. Rad mit Nebenrichtungen auf der Rezeptkarte, Eignungsrad im Wein-Popup. Filter mit
   Mehrfachauswahl, Rad in der Detailansicht, Auswahl in Reihenfolge im Formular.
   Definition in `js/geschmack.js`
 - Volltextsuche über Titel, Zutaten und Zubereitung
@@ -120,10 +124,10 @@ Tabelle `rezepte` (Auszug):
 
 ## Kategorien (dynamisch)
 
-Tabelle `kategorien` (`name`, `icon` = SVG-Pfade 24×24, `sortierung`, `aktiv`).
+Tabelle `kategorien` (`name`, `icon` = SVG-Pfade 24×24, `farbe` = Icon-Farbe als `#rrggbb` (ab 3.5), `sortierung`, `aktiv`).
 Die Kacheln der Startseite und das Kategorie-Dropdown im Formular werden bei
 jedem Laden daraus aufgebaut. Neue Kategorie = neue Zeile in der Tabelle
-(Supabase Table Editor); leeres `icon` ergibt ein Standard-Icon, `aktiv = false`
+(Supabase Table Editor); leeres `icon` ergibt ein Standard-Icon, leere `farbe` die blaue Akzentfarbe, `aktiv = false`
 blendet sie aus. Umbenennen wirkt per `ON UPDATE CASCADE` auf alle Rezepte;
 Löschen ist nur ohne zugeordnete Rezepte möglich.
 
@@ -141,7 +145,7 @@ entfernt, wenn es ersetzt oder gelöscht wird.
 
 ## Backup & Restore
 
-Die Daten dieser App (Tabellen `rezepte` und `kategorien`, Bucket `rezeptbilder`) werden zusammen mit allen
+Die Daten dieser App (Tabellen `rezepte`, `rezept_weine` und `kategorien`, Bucket `rezeptbilder`) werden zusammen mit allen
 anderen Tabellen des Projekts **Gourmet-Adlemsried** über ein gemeinsames Voll-Backup gesichert. Es liegt im
 Projekt «Weinkeller APP», nicht in diesem Repo:
 
@@ -153,7 +157,8 @@ Projekt «Weinkeller APP», nicht in diesem Repo:
   und schreibt in einer Transaktion. Dafür braucht die `.env` im Backup-Ordner einmalig `SUPABASE_DB_URL`,
   weil `rezepte` und `kategorien` eine automatisch vergebene ID haben. Bei Rezepten werden zuerst die
   Kategorien zurückgespielt, dann die Rezepte (Fremdschlüssel).
-- Nicht gesichert: Datenbankschema (Tabellen, Policies) und Benutzerkonten.
+- Das Datenbankschema wird seit 31.12.2026 als `schema.sql` mitgesichert (braucht `SUPABASE_DB_URL`).
+- Nicht gesichert: Benutzerkonten.
 - Neue Tabellen im SQL-Editor anlegen? Danach `grant all on table public.<tabelle> to service_role;`
   ausführen, sonst kann das Backup sie nicht lesen. (Der `anon`-Key in `js/config.js` ist davon nicht betroffen.)
 

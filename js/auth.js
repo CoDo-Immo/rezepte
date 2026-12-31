@@ -28,7 +28,8 @@ export function getSession() {
 // Rolle "viewer" darf laut Datenbank-Regeln nichts anlegen/ändern/löschen.
 export function canEdit() {
   if (!currentSession) return false;
-  const role = currentSession.user?.user_metadata?.role;
+  // Massgebend ist app_metadata (nur serverseitig änderbar); user_metadata nur für ältere Anmeldungen
+  const role = currentSession.user?.app_metadata?.role || currentSession.user?.user_metadata?.role;
   return role !== "viewer";
 }
 

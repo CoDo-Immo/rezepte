@@ -28,3 +28,22 @@ export function geschmackRad(keys) {
   }).join("");
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${segs}<circle cx="50" cy="50" r="13" fill="${keys.includes("dessert") ? GESCHMACK.dessert.color : "var(--surface-2)"}"/></svg>`;
 }
+
+// Rosette für die Startseite (ab 3.4, wie Weinkeller-App ab v5.2): acht Felder, Dessert in der Mitte.
+// counts: { schlüssel: [Haupt, Neben] }; Klick/Taste wird in app.js über data-k angebunden.
+export function geschmackRosette(counts) {
+  const P = (r, a) => `${(180 + r * Math.cos(a)).toFixed(1)} ${(180 + r * Math.sin(a)).toFixed(1)}`;
+  const ring = (r1, r2, a, b) => `M${P(r1, a)}L${P(r2, a)}A${r2} ${r2} 0 0 1 ${P(r2, b)}L${P(r1, b)}A${r1} ${r1} 0 0 0 ${P(r1, a)}Z`;
+  const feld = (k, i) => {
+    const m = GESCHMACK[k], [h, n] = counts[k] || [0, 0], [a1, b1] = m.label.split(" & ");
+    let x = 180, y = 180, form = `<circle class="ro-f" cx="180" cy="180" r="51" fill="${m.color}"/>`;
+    if (k !== "dessert") {
+      const a = -Math.PI / 2 + i * Math.PI / 4, b = a + Math.PI / 4, c = a + Math.PI / 8;
+      x = 180 + 118 * Math.cos(c); y = 180 + 116 * Math.sin(c);
+      form = `<path class="ro-f" d="${ring(55, 166, a, b)}" fill="${m.color}"/><path class="ro-b" d="${ring(166, 178, a, b)}" fill="${m.color}"/>`;
+    }
+    const t = (dy, cls, txt) => `<text class="${cls}" x="${x.toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="middle">${txt}</text>`;
+    return `<g role="button" tabindex="0" data-k="${k}" aria-label="${a1} &amp; ${b1}: ${h} Rezepte als Hauptrichtung, ${n} als Nebenrichtung">${form}<svg x="${(x - 12).toFixed(1)}" y="${(y - 38).toFixed(1)}" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${m.color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${m.icon}</svg>${t(2, "ro-a", a1)}${t(16, "ro-n", `&amp; ${b1}`)}${t(31, "ro-n", `${h} + ${n}`)}</g>`;
+  };
+  return `<svg class="ro" viewBox="0 0 360 360" role="group" aria-label="Nach Geschmack">${GESCHMACK_KEYS.map(feld).join("")}</svg><div class="ro-leg">Anzahl Rezepte: Haupt- + Nebenrichtung</div>`;
+}

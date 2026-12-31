@@ -2,7 +2,7 @@ import { supabase } from "./supabaseClient.js";
 import { APP_VERSION } from "./config.js";
 import { initAuth, onAuthChange, getSession, canEdit, signIn, signOut } from "./auth.js";
 import { buildRecipePdf, loadImageForPdf } from "./pdf.js";
-import { GESCHMACK, GESCHMACK_KEYS, GESCHMACK_MAX, geschmackOf, geschmackRad } from "./geschmack.js";
+import { GESCHMACK, GESCHMACK_KEYS, GESCHMACK_MAX, geschmackOf, geschmackRad, geschmackRosette } from "./geschmack.js";
 
 // ---------- Kategorien kommen dynamisch aus der Supabase-Tabelle `kategorien` ----------
 const DEFAULT_ICON = '<path d="M5 4h14v16H5Z"/><path d="M9 9h6M9 13h6"/>';
@@ -11,6 +11,11 @@ const SCHWIERIGKEIT_OPTIONS = ["einfach", "mittel", "anspruchsvoll"];
 
 function svg(paths, cls) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" ${cls ? `class="${cls}"` : ""}>${paths}</svg>`;
+}
+// Kategorie-Icon in der Farbe aus `kategorien.farbe` (ab 3.5); ohne Farbe in der Akzentfarbe
+function catIcon(icon, farbe) {
+  const c = /^#[0-9a-f]{6}$/i.test(farbe || "") ? ` style="--c:${farbe}"` : "";
+  return `<svg viewBox="0 0 24 24" class="cat-ico" aria-hidden="true"${c}>${icon || DEFAULT_ICON}</svg>`;
 }
 function esc(str) {
   return String(str ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -23,6 +28,7 @@ let WINES_BY_ID = {};
 let ALL_WINES = null;
 let WINE_GROUPS = null; // Weine ohne Jahrgang (Name + Weingut) -> { name, weingut, typ, vintages }
 let currentCategory = null;
+let currentGeschmackAll = false; // «Alle» innerhalb einer Geschmacksrichtung gewählt
 let currentGeschmack = null; // gewählte Geschmacks-Kachel, darin optional currentCategory
 let listScroll = 0; // Scrollposition der Liste, für die Rückkehr aus einem Rezept
 const filterGeschmack = new Set(); // Geschmacks-Auswahl im Filter
@@ -119,7 +125,7 @@ async function loadRecipes() {
 async function loadCategories() {
   const { data, error } = await supabase
     .from("kategorien")
-    .select("id, name, icon, sortierung, aktiv")
+    .select("id, name, icon, farbe, sortierung, aktiv")
     .eq("aktiv", true)
     .order("sortierung", { ascending: true })
     .order("name", { ascending: true });
@@ -231,11 +237,11 @@ function renderCategoryGrid() {
     catGrid.innerHTML = `<div class="empty-state">Keine Kategorien vorhanden.</div>`;
     return;
   }
-  CATEGORIES.forEach(({ name: cat, icon }) => {
+  CATEGORIES.forEach(({ name: cat, icon, farbe }) => {
     const n = totalCountForCategory(cat);
     const btn = document.createElement("button");
     btn.className = "cat-tile";
-    btn.innerHTML = `${svg(icon || DEFAULT_ICON)}<span class="name">${esc(cat)}</span><span class="count">${n} Rezept${n === 1 ? "" : "e"}</span>`;
+    btn.innerHTML = `${catIcon(icon, farbe)}<span class="name">${esc(cat)}</span><span class="count">${n} Rezept${n === 1 ? "" : "e"}</span>`;
     btn.addEventListener("click", () => showList(cat));
     catGrid.appendChild(btn);
   });
@@ -244,16 +250,17 @@ function renderCategoryGrid() {
 // ---------- Geschmacksrichtungen ----------
 function geschmackDot(k) { return `<span class="gm-dot" style="background:${GESCHMACK[k].color}"></span>`; }
 function renderGeschmackGrid() {
-  gmGrid.innerHTML = "";
+  const counts = {};
   GESCHMACK_KEYS.forEach((k) => {
-    const total = RECIPES.filter((r) => geschmackOf(r).includes(k)).length;
-    const main = RECIPES.filter((r) => geschmackOf(r)[0] === k).length;
-    const btn = document.createElement("button");
-    btn.className = "cat-tile";
-    btn.innerHTML = `${svg(GESCHMACK[k].icon)}<span class="name">${esc(GESCHMACK[k].label)}</span><span class="count">${main} Haupt<br>+ ${total - main} Neben</span>`;
-    btn.querySelector("svg").style.color = GESCHMACK[k].color;
-    btn.addEventListener("click", () => { showGeschmackCategories(k); window.scrollTo(0, 0); });
-    gmGrid.appendChild(btn);
+    const hits = RECIPES.filter((r) => geschmackOf(r).includes(k));
+    const main = hits.filter((r) => geschmackOf(r)[0] === k).length;
+    counts[k] = [main, hits.length - main];
+  });
+  gmGrid.innerHTML = geschmackRosette(counts);
+  gmGrid.querySelectorAll("g[data-k]").forEach((g) => {
+    const open = () => { openGeschmack(g.dataset.k); window.scrollTo(0, 0); };
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   });
 }
 // Auswahl-Chips; mit numbered = true zeigen sie die Reihenfolge (1 = Hauptrichtung)
@@ -280,6 +287,14 @@ function geschmackBoxHtml(r) {
   if (!ks.length) return "";
   const rest = ks.slice(1).map((k) => esc(GESCHMACK[k].label)).join(", ");
   return `<div class="gm-box">${geschmackRad(ks)}<div><div class="gm-main">${esc(GESCHMACK[ks[0]].label)}</div><div class="gm-sub">${esc(GESCHMACK[ks[0]].hint)}</div>${rest ? `<div class="gm-sub">Auch: ${rest}</div>` : ""}</div></div>`;
+}
+
+// Rezeptkarte: Rad mit Haupt- und Nebenrichtungen (wie auf der Weinkarte)
+function geschmackCardHtml(r) {
+  const ks = geschmackOf(r);
+  if (!ks.length) return "";
+  const rest = ks.slice(1).map((k) => esc(GESCHMACK[k].label)).join(", ");
+  return `<div class="gm-card">${geschmackRad(ks)}<div><div class="gm-main">${esc(GESCHMACK[ks[0]].label)}</div>${rest ? `<div class="gm-sub">Auch: ${rest}</div>` : ""}</div></div>`;
 }
 
 // ---------- star rating ----------
@@ -340,13 +355,12 @@ function appendRecipeCards(list, container) {
     if (r.zubereitungszeit_min) metaBits.push(`<span class="mono">${r.zubereitungszeit_min} Min.</span>`);
     if (r.wartezeit_min) metaBits.push(`<span class="mono">+${r.wartezeit_min} Min. Ruhe/Gehzeit</span>`);
     if (r.schwierigkeit) metaBits.push(esc(r.schwierigkeit));
-    const gm = geschmackOf(r)[0];
-    if (gm) metaBits.push(`<span class="gm-tag">${geschmackDot(gm)}${esc(GESCHMACK[gm].label)}</span>`);
     card.innerHTML = `
       ${r.bild_url ? `<img class="rc-thumb" src="${esc(r.bild_url)}" alt="" loading="lazy">` : ""}
       <div class="rc-main">
         <div class="rc-title">${esc(r.titel)}</div>
-        <div class="rc-meta">${metaBits.join(" · ") || "<span>Details in Kürze</span>"}</div>
+        <div class="rc-meta">${metaBits.join(" · ") || (geschmackOf(r).length ? "" : "<span>Details in Kürze</span>")}</div>
+        ${geschmackCardHtml(r)}
       </div>
       ${hideCat ? "" : `<span class="rc-cat">${esc(r.kategorie)}</span>`}
       ${starRowHtml(r.bewertung)}
@@ -364,6 +378,7 @@ function showList(cat, gm = null) {
   resetDetailHistory();
   currentCategory = cat;
   currentGeschmack = gm;
+  currentGeschmackAll = false;
   currentSearchTerm = "";
   listTitle.textContent = gm ? `${GESCHMACK[gm].label} · ${cat}` : cat;
   const list = RECIPES.filter((r) => r.kategorie === cat && (!gm || geschmackOf(r).includes(gm)));
@@ -372,23 +387,55 @@ function showList(cat, gm = null) {
   showListBody("recipes");
 }
 
-// Nach Wahl einer Geschmacksrichtung: Kategorie-Kacheln wie auf der Startseite (nur Kategorien mit Treffern)
+// Kategorien, in denen es Rezepte dieser Geschmacksrichtung gibt
+function geschmackCats(k) {
+  return CATEGORIES.filter(({ name }) => RECIPES.some((r) => r.kategorie === name && geschmackOf(r).includes(k)));
+}
+// Klick in der Rosette: Kategorie-Kacheln, bei nur einer Kategorie direkt die Rezepte
+function openGeschmack(k) {
+  const cats = geschmackCats(k);
+  if (cats.length !== 1) { showGeschmackCategories(k); return; }
+  showList(cats[0].name, k);
+  updateFilterUi(RECIPES.filter((r) => r.kategorie === cats[0].name && geschmackOf(r).includes(k)).length);
+}
+// Kachel «Alle»: alle Rezepte einer Geschmacksrichtung, über alle Kategorien
+function showGeschmackAll(k) {
+  resetDetailHistory();
+  currentCategory = null;
+  currentGeschmack = k;
+  currentGeschmackAll = true;
+  currentSearchTerm = "";
+  listTitle.textContent = GESCHMACK[k].label;
+  const list = RECIPES.filter((r) => geschmackOf(r).includes(k));
+  setListCount(list.length);
+  renderRecipeCards(list, recipeList, k);
+  showListBody("recipes");
+}
+
+// Nach Wahl einer Geschmacksrichtung: «Alle» und Kategorie-Kacheln (nur Kategorien mit Treffern)
 function showGeschmackCategories(k) {
   resetDetailHistory();
   currentCategory = null;
   currentGeschmack = k;
+  currentGeschmackAll = false;
   currentSearchTerm = "";
   listTitle.innerHTML = `${geschmackDot(k)} ${esc(GESCHMACK[k].label)}`;
   const list = RECIPES.filter((r) => geschmackOf(r).includes(k));
   setListCount(list.length);
   gmCatGrid.innerHTML = "";
-  CATEGORIES.forEach(({ name: cat, icon }) => {
+  const mainAll = list.filter((r) => geschmackOf(r)[0] === k).length;
+  const all = document.createElement("button");
+  all.className = "cat-tile";
+  all.innerHTML = `${catIcon("<path d='M9 6h11M9 12h11M9 18h11M5 6v.01M5 12v.01M5 18v.01' />")}<span class="name">Alle</span><span class="count">${mainAll} Haupt <br>+ ${list.length - mainAll} Neben</span>`;
+  all.addEventListener("click", () => { showGeschmackAll(k); updateFilterUi(list.length); window.scrollTo(0, 0); });
+  gmCatGrid.appendChild(all);
+  CATEGORIES.forEach(({ name: cat, icon, farbe }) => {
     const part = list.filter((r) => r.kategorie === cat);
     if (!part.length) return;
     const main = part.filter((r) => geschmackOf(r)[0] === k).length;
     const btn = document.createElement("button");
     btn.className = "cat-tile";
-    btn.innerHTML = `${svg(icon || DEFAULT_ICON)}<span class="name">${esc(cat)}</span><span class="count">${main} Haupt<br>+ ${part.length - main} Neben</span>`;
+    btn.innerHTML = `${catIcon(icon, farbe)}<span class="name">${esc(cat)}</span><span class="count">${main} Haupt <br>+ ${part.length - main} Neben</span>`;
     btn.addEventListener("click", () => { showList(cat, k); updateFilterUi(part.length); window.scrollTo(0, 0); });
     gmCatGrid.appendChild(btn);
   });
@@ -404,6 +451,7 @@ function showListBody(which) {
 // Liste, Kacheln oder Startseite – je nach gewählter Kachel, ohne Suche und Filter
 function showCurrentTile() {
   if (currentCategory) showList(currentCategory, currentGeschmack);
+  else if (currentGeschmack && currentGeschmackAll) showGeschmackAll(currentGeschmack);
   else if (currentGeschmack) showGeschmackCategories(currentGeschmack);
   else setView("home");
 }
@@ -1136,6 +1184,7 @@ async function showWineModal(id) {
     ${years.length > 1 ? `<div class="wm-years">${years.map((y) => `<button type="button" class="wm-year${y.id === w.id ? " active" : ""}" data-id="${esc(y.id)}">${esc(y.jahr || "NV")}</button>`).join("")}</div>` : ""}
     ${row("Herkunft", herkunft)}
     ${row("Degustation", w.degustation)}
+    ${geschmackOf(w).length ? row("Eignung", "\u0000").replace("\u0000", geschmackCardHtml(w)) : ""}
     ${row("Passt zu", w.eignung)}
     ${row("Struktur", struktur)}
     ${row("Trinktemperatur", w.trinktemperatur)}
@@ -1212,6 +1261,7 @@ authBtn.addEventListener("click", async () => {
   currentSearchTerm = "";
   currentCategory = null;
   currentGeschmack = null;
+  currentGeschmackAll = false;
   showToast("Abgemeldet.");
 });
 
@@ -1226,13 +1276,15 @@ function goHome() {
   currentSearchTerm = "";
   currentCategory = null;
   currentGeschmack = null;
+  currentGeschmackAll = false;
   setView("home");
 }
 document.getElementById("home-btn").addEventListener("click", goHome);
 document.getElementById("home-btn").addEventListener("keypress", (e) => { if (e.key === "Enter") goHome(); });
 // Zurück: von «Geschmack · Kategorie» zu den Kategorie-Kacheln, sonst zur Startseite
 document.getElementById("list-back").addEventListener("click", () => {
-  if (!(currentGeschmack && currentCategory)) { goHome(); return; }
+  const inGeschmackList = currentGeschmack && (currentCategory || currentGeschmackAll);
+  if (!inGeschmackList || geschmackCats(currentGeschmack).length === 1) { goHome(); return; }
   resetFilters();
   search.value = "";
   showGeschmackCategories(currentGeschmack);

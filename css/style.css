@@ -350,10 +350,23 @@ body:not(.can-edit) #detail-actions{
 /* Geschmacksrichtungen (ab 3.2) */
 .tile-group{ font-size:.95rem; margin:26px 2px 10px; }
 .tile-group:first-child{ margin-top:4px; }
-.gm-grid{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
-@media(max-width:480px){ .gm-grid{ gap:8px; } .gm-grid .cat-tile{ padding:12px 9px; } .gm-grid .cat-tile .name{ font-size:.88rem; } }
+/* Rosette (ab 3.4) */
+.ro-box{ background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); padding:10px 8px 8px; }
+.ro{ display:block; width:100%; max-width:440px; margin:0 auto; }
+.ro g{ cursor:pointer; outline:none; -webkit-tap-highlight-color:transparent; }
+.ro-f{ fill-opacity:.2; stroke:var(--surface); stroke-width:3; transition:fill-opacity .15s; }
+.ro-b{ stroke:var(--surface); stroke-width:3; }
+.ro g:hover .ro-f, .ro g:active .ro-f{ fill-opacity:.38; }
+.ro g:focus-visible .ro-f{ stroke:var(--ink); }
+.ro text{ pointer-events:none; }
+.ro-a{ font-size:14px; font-weight:700; fill:var(--ink); }
+.ro-n{ font-size:12px; fill:var(--muted); }
+.ro-leg{ text-align:center; font-size:.74rem; color:var(--muted); margin-top:6px; }
 .gm-dot{ display:inline-block; width:9px; height:9px; border-radius:50%; flex:none; }
-.gm-tag{ display:inline-flex; align-items:center; gap:5px; }
+.gm-card{ display:flex; align-items:center; gap:9px; margin-top:6px; }
+.gm-card svg{ width:46px; height:46px; flex:none; }
+.gm-card .gm-main{ font-size:.8rem; }
+.gm-card .gm-sub{ font-size:.75rem; margin-top:0; }
 .gm-full{ grid-column:1 / -1; }
 .gm-chips{ display:flex; flex-wrap:wrap; gap:8px; }
 .gm-chip{
@@ -372,3 +385,29 @@ body:not(.can-edit) #detail-actions{
 .gm-sub{ color:var(--muted); font-size:.84rem; margin-top:2px; line-height:1.45; }
 .gm-split{ font-size:.86rem; font-weight:600; color:var(--muted); margin:14px 2px 2px; }
 @media(max-width:520px){ .recipe-card{ flex-wrap:wrap; gap:8px 12px; } .recipe-card .rc-main{ flex:1 1 100%; } .recipe-card .rc-thumb + .rc-main{ flex:1 1 calc(100% - 60px); } }
+
+/* Kategorie-Icons in Farbe (ab 3.5) */
+.cat-tile .cat-ico{ color:var(--c, var(--accent)); fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .cat-tile .cat-ico[style]{ color:color-mix(in srgb, var(--c) 65%, #fff); } }
+:root[data-theme="dark"] .cat-tile .cat-ico[style]{ color:color-mix(in srgb, var(--c) 65%, #fff); }
+
+/* Smartphone: kompakter Kopf und kompakte Kacheln, damit alle Kategorien ohne Scrollen sichtbar sind (ab 3.5) */
+@media(max-width:560px){
+  .app{ padding-block:12px 40px; }
+  .topbar{ flex-wrap:nowrap; gap:10px; margin-bottom:12px; }
+  .topbar .brand-name{ font-size:1.2rem; line-height:1.2; }
+  .topbar .brand-sub{ font-size:.74rem; line-height:1.3; margin:1px 0 0; }
+  #search{ padding-block:11px; }
+  .search-row{ margin-bottom:10px; }
+  #view-home{ margin-top:0; }
+  .tile-group:first-child{ margin:0 2px 7px; }
+  .cat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+  .cat-tile{
+    display:grid; grid-template-columns:28px minmax(0,1fr); column-gap:9px; row-gap:0; align-content:center; align-items:center;
+    padding:6px 9px; min-height:50px; border-radius:12px; box-shadow:0 1px 2px rgba(20,30,50,.06);
+  }
+  .cat-tile svg{ width:28px; height:28px; grid-row:1 / 3; }
+  .cat-tile .name{ font-size:.9rem; line-height:1.15; }
+  .cat-tile .count{ font-size:.75rem; line-height:1.3; }
+  .cat-tile .count br{ display:none; }
+}
